@@ -445,7 +445,7 @@ agents:
     label: Claude
     remote: true
     transient_exit_codes: [91, 95]
-    launch: [gaia, run, --node, studio, --wait, --, claude, -p, "{prompt}"]
+    launch: [./scripts/on-studio.sh, claude, -p, "{prompt}"]
   codex/gpt:
     surface: codex
     model: gpt
