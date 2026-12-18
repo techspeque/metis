@@ -19,7 +19,11 @@ var briefCmd = &cobra.Command{
 	Use:   "brief <id>",
 	Short: "Emit or write the brief template for a slice",
 	Long: `If the brief already exists, prints it. Otherwise, generates the type-appropriate
-template. Use --write to create the file.`,
+template. Use --write to create the file. A draft on disk is not a handoff.
+
+List bare repository paths under owned_paths and read_only_paths. Add
+acceptance criteria and tests, then run 'metis commit --brief --slice <id>'.
+A dedicated briefer stops here. Use 'metis next' to see who implements.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()

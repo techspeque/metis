@@ -16,6 +16,9 @@ func init() {
 var statusCmd = &cobra.Command{
 	Use:   "status",
 	Short: "Quick one-line status of the active slice",
+	Long: `See the current assignment and completion count. Use 'metis next' for
+dispatch details, 'metis progress phase' for the whole project or
+'metis auto --status' for the last automatic run.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

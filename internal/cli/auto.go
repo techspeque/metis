@@ -43,7 +43,12 @@ func init() {
 var autoCmd = &cobra.Command{
 	Use:   "auto",
 	Short: "Drive briefing, coding and review until a slice needs a person",
-	Long: `Takes every dispatchable slice through coding and the review loop, starting
+	Long: `Preview with --dry-run. For one session use 'metis launch'. For at most
+one complete slice use --step --max-slices 1. Check 'metis mode' for
+narrower overrides. Read --status after a stop; resume from the same
+branch once the issue is resolved.
+
+Takes dispatchable slices through optional briefing, coding and review, starting
 for each session the agent and model the slice names (metis launch), until
 a stop rule fires. The ledger is the only state: interrupting it leaves a
 repository a person can continue by hand, and metis auto resumes from it.

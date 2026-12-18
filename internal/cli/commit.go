@@ -32,7 +32,15 @@ var commitCmd = &cobra.Command{
 	Use:   "commit",
 	Short: "Create a git commit with enforced conventions",
 	Long: `Wrapper around git commit that enforces branch, format, and attribution rules.
-The commit subject is formatted as: {prefix}({slice_id}): {message}`,
+The default subject is {prefix}({slice_id}): {message}. Work on the
+integration branch or the slice's own auto branch. Use --slice to guard
+against dispatch changing while you work.
+
+Briefer: --brief stages the scope contract. Stop after committing it.
+Coder: stage implementation files with git add before using -m. Verify
+with --post before flipping coded.
+Reviewer: audit with 'metis log <id> --validate', verify and only then
+flip reviewed with your own agent slug. These are separate sessions.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

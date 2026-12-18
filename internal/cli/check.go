@@ -25,7 +25,10 @@ func init() {
 var checkCmd = &cobra.Command{
 	Use:   "check",
 	Short: "Validate configuration and ledger integrity",
-	Long:  `Validates .metis/project.yaml and the slice ledger. Exit code 0 = pass, 1 = failure.`,
+	Long: `Check project settings and ledger consistency. Exit 0 means no errors;
+warnings can still need attention. This does not run your tests or sign
+in to model providers. Use 'metis verify --pre' for the test baseline
+and 'metis launch --dry-run' to inspect a pending agent's command.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		configOnly, _ := cmd.Flags().GetBool("config")
 		ledgerOnly, _ := cmd.Flags().GetBool("ledger")

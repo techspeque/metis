@@ -23,10 +23,14 @@ func init() {
 
 var blockCmd = &cobra.Command{
 	Use:   "block <id>",
-	Short: "Block a slice during review",
+	Short: "Request implementation rework or a corrected brief",
 	Long: `Block a slice: resets coded=false, increments review_cycles, and records the finding.
 On a slice already blocked in this cycle, records another blocking finding
-without starting a new cycle, so one review can carry several blocks.`,
+without starting a new cycle, so one review can carry several blocks.
+
+Use --brief with --finding to send a specification defect to the briefer.
+A coder can do this before review without starting a review cycle.
+Use 'metis findings record' for advice, 'metis wait --human' for decisions.`,
 	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()

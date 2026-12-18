@@ -20,7 +20,14 @@ var phaseName = regexp.MustCompile(`^phase-[0-9]+$`)
 var planCmd = &cobra.Command{
 	Use:   "plan phase-N",
 	Short: "Prepare or launch a phase planning session for human review",
-	Args:  cobra.ExactArgs(1),
+	Long: `Without flags, print a prompt for the agent in routing.roles.planner.
+Use a registered slug (architect below is an example). --dry-run shows
+the launcher without starting it. --launch runs the planner once.
+
+Review the draft in the configured plans directory and resolve open
+decisions. Commit the plan, then preview 'metis seed <plan-file> --dry-run'.
+Planning does not add slices to the ledger.`,
+	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		phase := args[0]
 		if !phaseName.MatchString(phase) {

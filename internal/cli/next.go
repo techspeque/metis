@@ -28,7 +28,12 @@ var nextCmd = &cobra.Command{
 	Short: "Find the active slice and display dispatch info",
 	Long: `Finds the highest-priority unblocked slice and reports its ID, role, required agent, and reading rules.
 
-On a slice's auto/<slice-id> branch that slice is dispatched while it is actionable, ahead of priority order.`,
+On an auto/<slice-id> branch that slice takes precedence while actionable.
+Use agent_slug and role from JSON when scripting. If active is false,
+inspect waiting and dependencies before assuming work is finished.
+
+Use 'metis handoff' for a prompt or 'metis launch --dry-run' to see what
+would run. Neither starts an agent.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

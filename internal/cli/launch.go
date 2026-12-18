@@ -37,7 +37,7 @@ streams its output to .metis/runs/<slice>/auto/<n>-<role>.log, and exits
 with the agent's exit code.
 
 The agent is the one 'metis next -o json' names in agent_slug: the slice's
-own coder or reviewer, else the routing for its risk. Its launch argv comes
+assigned briefer, coder or reviewer, else the configured routing. Its launch argv comes
 from agents.<slug>.launch, else the built-in default for its surface
 ({prompt}, {prompt_file}, {model}, {slice} are substituted; no shell). A
 human agent, or one without a launcher, is refused: metis never

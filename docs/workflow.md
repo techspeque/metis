@@ -1,15 +1,19 @@
 # Workflow Guide
 
+[Docs](README.md) / **Workflow** · [First slice](quickstart.md) · [Models](routing.md) · [Existing apps](#extending-adding-to-an-existing-app) · [Recovery](troubleshooting.md)
+
 > **Audience:** human developers. This is your guide from first idea to
 > shipping code. What agents do inside each session is
 > [protocol.md](protocol.md); the full flag reference is [cli.md](cli.md).
 
-## Two Regimes
+## From intent to review
 
 Metis separates work into two clearly distinct phases:
 
-1. **Planning** (human-led, runs per phase) — produces frozen plan artifacts
-2. **Execution** (agent-driven, runs every session) — drains the ledger one slice at a time
+1. **Planning** happens once per phase. Agree on outcomes, dependencies,
+   architecture and the evidence required at the gate.
+2. **Execution** happens one slice at a time. Write the detailed brief
+   when its prerequisites are real, implement it and review the result.
 
 The two regimes meet at the **ledger**: planning fills it, execution drains it.
 
@@ -17,7 +21,7 @@ The two regimes meet at the **ledger**: planning fills it, execution drains it.
 
 ## Source of Truth
 
-The authority chain, in order of precedence:
+Use each record to answer a different question:
 
 | Level | Artifact | Who owns it |
 |---|---|---|
@@ -25,11 +29,12 @@ The authority chain, in order of precedence:
 | Decisions | `.metis/adr/NNNN-*.md` | Human (created during planning, per phase) |
 | How | `.metis/plans/phase-N.md` | Agent-generated from overview, human-approved |
 | Dispatch | `.metis/slices.yaml` | Derived from plan via `metis seed` |
-| Scope | `.metis/briefs/<id>.md` | Coder commits before coding |
-| Reality | The code itself | Trumps everything above |
+| Scope | `.metis/briefs/<id>.md` | Briefer, or coder when combined |
+| Observed behaviour | Code, tests and verification logs | Coder demonstrates; reviewer checks |
 
-When documents disagree: **observed code > brief > plan > overview**.
-The agent fixes the wrong document — never silently codes around a contradiction.
+When the code and plan disagree, establish what the code does and what
+the plan requires. A bug goes to the coder, a contract defect goes to the
+briefer, and a change of intent goes to a human. [Examples](routing.md#when-review-sends-work-back).
 
 ---
 
@@ -49,12 +54,14 @@ The OVERVIEW describes the full application: what it does, its architecture,
 constraints, non-goals, and a rough sketch of all phases. This is the
 document you hand to an agent when you say "plan Phase 1."
 
-Use the template at `.metis/templates/overview.md` for structure guidance.
+Use the [overview template](templates.md#template-overviewmd) for structure
+guidance. `metis init` writes a local copy to `.metis/templates/overview.md`.
 
 ### Step 2: Initialize and configure
 
 ```bash
-metis init
+git init -b dev
+metis init --auto-mode step
 
 # Configure via the CLI — no YAML editing needed:
 metis config set project.overview OVERVIEW.md
@@ -62,15 +69,25 @@ metis config set commands.verify "go test ./..."
 metis config set agents.claude-code/opus.surface claude-code
 metis config set agents.claude-code/opus.model opus
 metis config set agents.claude-code/opus.label "Claude Code (Opus)"
+metis config set routing.roles.planner claude-code/opus
+metis config set routing.roles.coder claude-code/opus
+metis config set routing.roles.reviewer human
 metis config set routing.review cross-vendor
 
 metis surface generate
+metis check
 ```
+
+Use your own verification command and make sure it runs successfully on
+the baseline. Review and commit the setup and overview. To split brief
+writing from coding, [add a briefer](routing.md).
 
 ### Step 3: Plan one phase at a time
 
-Ask a coding agent to read the OVERVIEW and produce:
-- A structured plan file (`.metis/plans/phase-0-plan.md`) — use `.metis/templates/plan.md` as the format
+`metis plan phase-0` prints a planner prompt. `metis plan phase-0 --launch`
+runs it. Review `.metis/plans/phase-0.md` before seeding. Alternatively,
+write the following by hand:
+- A structured plan file (`.metis/plans/phase-0.md`) — use `.metis/templates/plan.md` as the format
 - ADRs for binding decisions (`.metis/adr/0001-*.md`) — use `.metis/templates/adr.md` as the format
 
 The plan file follows the workstream format that `metis seed` parses — the
@@ -89,8 +106,6 @@ status: approved
 ## Workstream 0.1: Project scaffold
 
 - **Risk:** high
-- **Coder:** claude-code/opus
-- **Reviewer:** opencode/opus
 - **Stage:** foundation
 
 Tasks:
@@ -108,10 +123,15 @@ workstream headings work at `##` or `###` depth.
 ### Step 4: Seed the ledger
 
 ```bash
-metis seed .metis/plans/phase-0-plan.md --dry-run   # preview
-metis seed .metis/plans/phase-0-plan.md             # create slices
-metis check                                          # validate
+metis seed .metis/plans/phase-0.md --dry-run
+metis seed .metis/plans/phase-0.md
+metis check
+git status --short
 ```
+
+Review the resolved assignments, then commit the plan and seeded state.
+`metis next` should name `phase-0-ws-0.1`. To add a phase gate, include
+`## Phase Gate` with measurable criteria in the plan before seeding.
 
 ### Step 5: Cold-start (Phase 0)
 
@@ -129,10 +149,16 @@ grows itself.
 ### Step 6: Execute, then plan the next phase
 
 ```bash
-# After Phase 0 is done:
-# Ask agent to plan Phase 1 (it now has Phase 0 learnings + real interfaces)
-metis seed .metis/plans/phase-1-plan.md --append
+metis auto --dry-run
+metis auto --step --max-slices 1
+metis next
 ```
+
+With the example configuration the run stops for human review.
+[Inspect and sign off](protocol.md#step-6b-reviewer-flow). Once the phase
+is complete, use `metis plan phase-1`. Review the draft, then preview
+`metis seed .metis/plans/phase-1.md --dry-run`. Use `--append` when
+adding new slices alongside existing entries.
 
 The hybrid approach: sketch all phases in the OVERVIEW upfront, but plan
 each phase in detail only when you're about to execute it.
@@ -141,8 +167,10 @@ each phase in detail only when you're about to execute it.
 
 ## Extending: Adding to an Existing App
 
-When you already have a running codebase and want to add features, fix bugs,
-or refactor:
+Start on the integration branch with a clean tree. If Metis is new to
+the project, [configure it first](../README.md#quick-start). Check existing
+`AGENTS.md` and `CLAUDE.md` before regenerating adapters. Run
+`metis verify --pre` to establish the baseline.
 
 ### Step 1: Update the OVERVIEW
 
@@ -158,17 +186,16 @@ Ask an agent to plan the new work from the updated OVERVIEW:
 metis seed .metis/plans/payments-plan.md --append
 ```
 
-Or add individual slices for reactive work:
+Or add individual slices for reactive work. These examples use your
+configured coder and reviewer. Unplanned work is manual by default.
 
 ```bash
 # Bug fix (jumps the queue at p0)
 metis add fix --title "Race condition in checkout" \
-  --coder claude-code/opus --reviewer opencode/opus \
   --priority p0 --risk high
 
 # Tech debt (runs when nothing urgent)
 metis add debt --title "Replace hand-rolled errors" \
-  --coder opencode/opus --reviewer claude-code/opus \
   --priority p3 --risk low
 ```
 
@@ -233,7 +260,7 @@ Every agent session follows the same protocol:
 4. Self-identify and match required model
 5. Read instructions (`metis instructions --for <id>`)
 6. Pre-flight (`metis verify --pre`)
-7. Execute (Coder flow or Reviewer flow)
+7. Execute the assigned Briefer, Coder or Reviewer flow
 8. Report
 
 This is fully documented in [protocol.md](protocol.md).
@@ -258,9 +285,10 @@ is the only state — kill it at any point and a person can continue by
 hand. It stops on rules, not judgment: a review-cycle cap, a re-raised
 finding, a growing finding count, a P1, an agent asking for a person
 (`metis wait <id> --human`), a broken environment, a scope violation, a
-budget. Each stop parks the slice and writes
-`.metis/runs/<slice>/auto/escalation.md` with the commands that resolve it.
-Planning and gates stay manual.
+budget. Stops that require attention can write
+`.metis/runs/<slice>/auto/escalation.md`. Some also park the slice.
+See the [stop table](commands.md#metis-auto) before clearing a wait.
+Planning and gates stay human-led by default.
 
 How far one run goes is a mode, chosen at `metis init` (default `step`:
 one slice per run) and overridable per phase and per slice, in either

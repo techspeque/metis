@@ -1,5 +1,7 @@
 # Command Guide
 
+[Docs](README.md) / **Commands** · [Dispatch](#dispatch) · [Auto](#metis-auto) · [Work](#work-management) · [Review](#slice-lifecycle) · [Verification](#verification) · [Git](#git-enforcement) · [Workspaces](#workspaces)
+
 > **Audience:** both personas. Task-oriented guidance with examples. For
 > the exhaustive command/flag/audience tables, see [cli.md](cli.md); for
 > the agent protocol these commands serve, see [protocol.md](protocol.md).
@@ -23,8 +25,8 @@ consumers read the same repo at the same time.
 JSON is emitted on stdout; exit codes are unchanged. Commands with JSON
 support: `status`, `next`, `list`, `show`, `progress`, `findings`, `check`,
 `version`, `config view`, `config get`, `rule list`, `brief`, `kickoff`,
-`instructions`, `workspace list`, `workspace current`, `handoff`, `launch`,
-`auto`, `mode`.
+`instructions`, `workspace list`, `workspace current`, `plan`, `handoff`,
+`launch`, `log`, `seed --dry-run`, `auto`, `mode`.
 
 **For programmatic consumers (agents, editors, scripts): always pass
 `--output json` explicitly and parse fields from it — never parse the
@@ -39,13 +41,13 @@ human-readable text, which may change between versions.**
 | `metis next` | Find the active slice, role, and required agent |
 | `metis next -o json` | Same, as structured JSON (`--json` is a deprecated alias) |
 | `metis next --quiet` | Print only the slice ID (for scripting) |
-| `metis status` | One-line summary: `slice-id | Role | agent | progress` |
+| `metis status` | One-line summary of slice, role, agent and progress |
 
 ### The Dispatch Algorithm
 
 `metis next` finds the active slice using a deterministic algorithm:
 
-1. Filter to unblocked slices (no incomplete `blocked_by` dependencies)
+1. Exclude completed slices, active waits and incomplete `blocked_by` dependencies
 2. Sort by priority (p0 > p1 > p2 > p3)
 3. Within same priority, declaration order wins
 4. First slice with `coded: false` → **Briefer** if configured and a brief is needed, otherwise **Coder**
@@ -71,7 +73,7 @@ A slice parked with `metis wait --human` is listed as **Needs you** by
 
 ## Auto: Handoff, Launch and the Loop
 
-Three layers, each usable alone. Planning and gates stay manual.
+Three layers, each usable alone. Phase approval and gates are human-led by default.
 
 | Command | Does |
 |---|---|
@@ -273,7 +275,7 @@ or `manual` one ends the run.
 | `p1` | a P1 finding is recorded | yes |
 | `needs_human` | an agent ran `metis wait <id> --reason … --human`, or the brief's `## Human decisions` has an unchecked `- [ ]` item | yes |
 | `verify_env` | the env check (`commands.env_check`) fails before a session or during one. A failing `commands.verify` is a code failure whatever its own exit code, so `make` exiting 2 does not stop the run | yes |
-| `scope` | `metis log <id> --validate` fails after a coder flipped coded | yes |
+| `scope` | A briefer changes implementation files or advances past briefing, or the audit fails after a coder flips coded | yes |
 | `dirty_tree` | uncommitted files outside the slice's scope before a session | no |
 | `session_failed` | a session exits non-zero or times out, after the retries (`auto.stop.session_failed`, default 1) | yes |
 | `no_progress` | a session made no progress, after the retries | yes |
@@ -356,10 +358,10 @@ Add a new slice to the ledger.
 
 **Required flags:**
 - `--title "..."` — human-readable title
-- `--coder <slug>` — agent slug for coding
-- `--reviewer <slug>` — agent slug for review
+- A coder and reviewer, either from [routing defaults](routing.md) or via `--coder <slug>` and `--reviewer <slug>`
 
 **Optional flags:**
+- `--briefer <slug>` — assign a separate session to write the contract
 - `--risk <low|medium|high>` — defaults to `medium`
 - `--priority <p0|p1|p2|p3>` — defaults to `p2`
 - `--stage <string>` — project taxonomy label
@@ -401,7 +403,7 @@ metis edit feat-0002 --priority p1 --blocked-by feat-0001
 metis edit feat-0003 --coder opencode/opus --reviewer claude-code/opus
 ```
 
-Flags: `--title`, `--risk`, `--priority`, `--stage`, `--coder`, `--reviewer`,
+Flags: `--title`, `--risk`, `--priority`, `--stage`, `--briefer`, `--coder`, `--reviewer`,
 `--plan`, `--plan-section`, `--blocked-by` (replaces the list), `--notes`,
 `--max-review-cycles` (metis auto's cap for this slice; 0 = the project's).
 
@@ -684,7 +686,7 @@ metis commit -m "add webhook handler"           # auto-infers prefix from slice 
 metis commit --prefix test -m "add tests"       # explicit prefix
 metis commit --brief                            # stage and commit the brief
 metis commit --flip coded                       # flip + commit ledger
-metis commit --flip reviewed                    # flip + commit ledger
+metis commit --flip reviewed --agent human      # after a human review
 metis commit --amend                            # amend previous commit
 ```
 
@@ -781,7 +783,8 @@ When `--for <id>` is used, sections are filtered by the slice's risk:
 Emit the session protocol — the step-by-step procedure agents follow.
 
 ```bash
-metis kickoff               # full protocol (coder + reviewer)
+metis kickoff               # full protocol
+metis kickoff --role briefer   # brief and stop
 metis kickoff --role coder  # coder flow only
 metis kickoff --role reviewer  # reviewer flow only
 ```
@@ -940,9 +943,8 @@ Check adapter files exist and are not stale (config changed since last generate)
 ## Workspaces
 
 Workspaces are a user-level registry (`~/.metis/config.yaml`) for the human
-persona working across many projects. Agents are unaffected: inside a repo,
-upward discovery of `.metis/project.yaml` always wins and the registry is never
-consulted.
+working across many projects. An active workspace is a fallback. Explicit
+overrides can redirect a command even inside another checkout.
 
 Every command resolves its target project in this order:
 
@@ -1035,7 +1037,7 @@ go1.26.0 darwin/arm64
 Create a reconciliation slice when the OVERVIEW has changed.
 
 ```bash
-metis recon                                    # uses high-risk routing agents
+metis recon                                    # use configured assignments
 metis recon --coder claude-code/opus --reviewer opencode/opus
 metis recon --priority p1                      # default priority
 ```

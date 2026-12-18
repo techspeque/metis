@@ -33,8 +33,14 @@ func init() {
 var addCmd = &cobra.Command{
 	Use:   "add <type>",
 	Short: "Add a new slice to the ledger",
-	Long:  `Add a new slice of the given type (feat, fix, refactor, debt, remove, chore, security, gate, recon).`,
-	Args:  cobra.ExactArgs(1),
+	Long: `Add one slice without seeding a whole phase. Choose feat, fix, refactor,
+debt, remove, chore, security, gate or recon. Supply --title and either
+configure routing.roles or pass --coder and --reviewer. An optional
+--briefer writes the contract before implementation.
+
+Use --blocked-by for prerequisites. An unplanned slice can be worked
+manually; auto stops at it by default. Pair --plan with --plan-section.`,
+	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		wt := slice.WorkType(args[0])
 		if !wt.IsValid() {
