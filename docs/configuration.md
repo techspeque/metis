@@ -194,13 +194,13 @@ agents:
     model: opus
     label: "Claude Code (Opus), on studio"
     remote: true                      # push the branch before each session, fetch and fast-forward after
-    transient_exit_codes: [91, 95]    # the launcher's "try again later" codes
-    launch: ["gaia", "run", "--node", "studio", "--wait", "--", "claude", "-p", "{prompt}", "--model", "{model}", "--permission-mode", "acceptEdits", "--allowedTools", "Bash(metis:*)", "Bash(git:*)"]
+    transient_exit_codes: [255]       # the launcher's "try again later" codes; 255 is ssh's own failure
+    launch: ["./scripts/on-studio.sh", "claude", "-p", "{prompt}", "--model", "{model}", "--permission-mode", "acceptEdits", "--allowedTools", "Bash(metis:*)", "Bash(git:*)"]
 ```
 
-A launcher may run the agent in another checkout, on another machine (`gaia
-run`, `ssh`): the agent's commits then reach this repository only through
-`origin`. With `remote: true`, `metis launch` and `metis auto` push the
+A launcher may run the agent in another checkout, on another machine (here
+a script of yours that uses `ssh`): the agent's commits then reach this
+repository only through `origin`. With `remote: true`, `metis launch` and `metis auto` push the
 current branch to `origin` before the session — after a fetch that takes,
 fast-forward only, anything `origin` already has — and fetch and
 fast-forward it afterwards; a push `origin` rejects, or a branch that
@@ -209,7 +209,8 @@ cannot fast-forward, stops with `sync` and nothing is rebased or reset
 bargain: check out the same branch of `origin`, run the argv after its own
 flags there, push before it exits, and exit with the agent's code. The
 prompt must travel in the argv (`{prompt}`): `{prompt_file}` names a file
-in this checkout.
+in this checkout. `ssh HOST ARGV…` joins its arguments into one line for
+the remote shell, so a script over `ssh` must quote each one again.
 
 `transient_exit_codes` are exit codes (1 to 255) with which the launcher
 says "try again later" and not "the agent failed" — the machine is
