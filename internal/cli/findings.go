@@ -66,10 +66,13 @@ func fillAgentStats(ctx *context, store *findings.Store, stats *findings.Stats) 
 	}
 
 	sliceCoder := map[string]string{}
+	briefers := map[string]string{}
+	stats.BriefDefects = map[string]int{}
 	agg := map[string]findings.AgentStats{}
 	all := append(append([]slice.Slice{}, l.Slices...), archive.Slices...)
 	for i := range all {
 		s := &all[i]
+		briefers[s.ID] = s.Briefer
 		if s.Coder == "" {
 			continue
 		}
@@ -88,7 +91,12 @@ func fillAgentStats(ctx *context, store *findings.Store, stats *findings.Stats) 
 		if store.Findings[i].Excluded {
 			continue
 		}
-		if coder, ok := sliceCoder[store.Findings[i].Slice]; ok {
+		f := store.Findings[i]
+		if slug := briefers[f.Slice]; f.Category == "brief" && slug != "" {
+			stats.BriefDefects[slug]++
+			continue
+		}
+		if coder, ok := sliceCoder[f.Slice]; ok {
 			as := agg[coder]
 			as.Blocks++
 			agg[coder] = as
@@ -387,6 +395,12 @@ var findingsCmd = &cobra.Command{
 				fmt.Println("\nBy Category (counted rows):")
 				for _, cat := range sortedKeys(stats.ByCategory) {
 					fmt.Printf("  %-12s %d\n", cat, stats.ByCategory[cat])
+				}
+			}
+			if len(stats.BriefDefects) > 0 {
+				fmt.Println("\nBrief defects by briefer:")
+				for _, slug := range sortedKeys(stats.BriefDefects) {
+					fmt.Printf("  %-24s %d\n", slug, stats.BriefDefects[slug])
 				}
 			}
 			if len(stats.ByAgent) > 0 {

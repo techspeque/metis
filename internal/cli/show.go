@@ -41,6 +41,12 @@ var showCmd = &cobra.Command{
 		fmt.Printf("Risk:          %s\n", s.Risk)
 		fmt.Printf("Stage:         %s\n", s.Stage)
 		fmt.Printf("Status:        %s\n", s.Status())
+		if s.Briefer != "" {
+			fmt.Printf("Briefer:       %s\n", s.Briefer)
+		}
+		if s.BriefRequest != "" {
+			fmt.Printf("Brief request: %s\n", s.BriefRequest)
+		}
 		fmt.Printf("Coder:         %s\n", s.Coder)
 		fmt.Printf("Reviewer:      %s\n", s.Reviewer)
 		if s.Plan != "" {

@@ -11,8 +11,9 @@ import (
 
 func init() {
 	addCmd.Flags().String("title", "", "Human-readable title (required)")
-	addCmd.Flags().String("coder", "", "Agent slug for coding (required)")
-	addCmd.Flags().String("reviewer", "", "Agent slug for review (required)")
+	addCmd.Flags().String("briefer", "", "Override the brief author")
+	addCmd.Flags().String("coder", "", "Override the coding agent")
+	addCmd.Flags().String("reviewer", "", "Override the review agent")
 	addCmd.Flags().String("risk", "medium", "Risk level: low|medium|high")
 	addCmd.Flags().String("priority", "p2", "Priority: p0|p1|p2|p3")
 	addCmd.Flags().String("stage", "", "Project taxonomy label")
@@ -25,8 +26,6 @@ func init() {
 	addCmd.Flags().String("before", "", "Insert before this slice ID")
 
 	_ = addCmd.MarkFlagRequired("title")
-	_ = addCmd.MarkFlagRequired("coder")
-	_ = addCmd.MarkFlagRequired("reviewer")
 
 	rootCmd.AddCommand(addCmd)
 }
@@ -122,6 +121,17 @@ var addCmd = &cobra.Command{
 			Created:     time.Now().Format("2006-01-02"),
 		}
 
+		s.Briefer, _ = cmd.Flags().GetString("briefer")
+		ctx.assignRoles(&s)
+		if s.Coder == "" || s.Reviewer == "" {
+			return fmt.Errorf("specify --coder and --reviewer or configure routing.roles")
+		}
+		if !ctx.allowSelfReview() && s.Coder == s.Reviewer {
+			return fmt.Errorf("coder and reviewer must differ")
+		}
+		if s.Briefer != "" && !ctx.agentSlugs()[s.Briefer] {
+			return fmt.Errorf("unknown briefer %q", s.Briefer)
+		}
 		// Insert at position
 		switch {
 		case afterID != "":

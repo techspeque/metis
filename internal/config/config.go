@@ -95,11 +95,20 @@ type RateLimit struct {
 }
 
 // RoutingConfig determines which agents handle which risk levels.
+type RoleRoutes struct {
+	Planner  string `yaml:"planner,omitempty" json:"planner,omitempty"`
+	Briefer  string `yaml:"briefer,omitempty" json:"briefer,omitempty"`
+	Coder    string `yaml:"coder,omitempty" json:"coder,omitempty"`
+	Reviewer string `yaml:"reviewer,omitempty" json:"reviewer,omitempty"`
+}
+
 type RoutingConfig struct {
-	High   []string `yaml:"high,omitempty" json:"high,omitempty"`
-	Medium []string `yaml:"medium,omitempty" json:"medium,omitempty"`
-	Low    []string `yaml:"low,omitempty" json:"low,omitempty"`
-	Review string   `yaml:"review" json:"review"`
+	Roles  RoleRoutes            `yaml:"roles,omitempty" json:"roles,omitempty"`
+	ByRisk map[string]RoleRoutes `yaml:"by_risk,omitempty" json:"by_risk,omitempty"`
+	High   []string              `yaml:"high,omitempty" json:"high,omitempty"`
+	Medium []string              `yaml:"medium,omitempty" json:"medium,omitempty"`
+	Low    []string              `yaml:"low,omitempty" json:"low,omitempty"`
+	Review string                `yaml:"review" json:"review"`
 }
 
 // CommandsConfig holds the technology-specific commands Metis wraps.

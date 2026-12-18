@@ -12,7 +12,7 @@ func init() {
 	instructionsCmd.Flags().String("for", "", "Generate risk-scaled instructions for a specific slice ID")
 	rootCmd.AddCommand(instructionsCmd)
 
-	kickoffCmd.Flags().String("role", "", "Emit only coder or reviewer flow (coder|reviewer)")
+	kickoffCmd.Flags().String("role", "", "Emit only the briefer, coder or reviewer flow")
 	rootCmd.AddCommand(kickoffCmd)
 }
 

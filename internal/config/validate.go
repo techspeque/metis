@@ -36,6 +36,23 @@ func (c *Config) Validate() []error {
 	}
 
 	// Validate routing references — all slugs must exist in agents map
+	checkRoles := func(path string, r RoleRoutes) {
+		for role, slug := range map[string]string{"planner": r.Planner, "briefer": r.Briefer, "coder": r.Coder, "reviewer": r.Reviewer} {
+			if slug != "" {
+				errs = append(errs, c.validateRoutingSlugs(path+"."+role, []string{slug})...)
+			}
+		}
+	}
+	checkRoles("routing.roles", c.Routing.Roles)
+	for risk, roles := range c.Routing.ByRisk {
+		if risk != "low" && risk != "medium" && risk != "high" {
+			errs = append(errs, fmt.Errorf("routing.by_risk: unknown risk %q", risk))
+		}
+		if roles.Planner != "" {
+			errs = append(errs, fmt.Errorf("phase planner belongs in routing.roles.planner"))
+		}
+		checkRoles("routing.by_risk."+risk, roles)
+	}
 	errs = append(errs, c.validateRoutingSlugs("routing.high", c.Routing.High)...)
 	errs = append(errs, c.validateRoutingSlugs("routing.medium", c.Routing.Medium)...)
 	errs = append(errs, c.validateRoutingSlugs("routing.low", c.Routing.Low)...)

@@ -23,7 +23,7 @@ import (
 
 func init() {
 	launchCmd.Flags().Bool("dry-run", false, "Print the argv instead of running it")
-	launchCmd.Flags().String("role", "", "Force the role: coder or reviewer")
+	launchCmd.Flags().String("role", "", "Force the role: briefer, coder or reviewer")
 	launchCmd.Flags().String("template", "", "Force the handoff template")
 	rootCmd.AddCommand(launchCmd)
 }
@@ -75,49 +75,53 @@ ledger now calls for.
 		if err != nil {
 			return err
 		}
-		if dryRun {
-			if jsonOutput() {
-				return printJSON(cmd, plan.view())
-			}
-			fmt.Printf("slice:    %s\nrole:     %s\nagent:    %s\ntemplate: %s\nlog:      %s\nargv:     %s\n",
-				plan.Handoff.Slice, plan.Handoff.Role, plan.Handoff.AgentSlug, plan.Handoff.Template,
-				ctx.rel(plan.LogPath), launch.Display(plan.Argv, plan.Handoff.Prompt))
-			return nil
-		}
+		return executeSession(cmd, ctx, plan, dryRun)
+	},
+}
 
-		// The agent runs metis itself: it needs the repository lock.
-		releaseRepoLock()
-		var echo io.Writer = os.Stdout
+func executeSession(cmd *cobra.Command, ctx *context, plan *sessionPlan, dryRun bool) error {
+	if dryRun {
 		if jsonOutput() {
-			echo = nil
+			return printJSON(cmd, plan.view())
 		}
-		sigCtx, stop := signal.NotifyContext(stdcontext.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		res, err := plan.run(sigCtx, ctx, echo)
-		var moved *movedError
-		if errors.As(err, &moved) {
-			return fmt.Errorf("%s: run metis launch again", moved.msg)
-		}
-		if err != nil {
+		fmt.Printf("slice:    %s\nrole:     %s\nagent:    %s\ntemplate: %s\nlog:      %s\nargv:     %s\n",
+			plan.Handoff.Slice, plan.Handoff.Role, plan.Handoff.AgentSlug, plan.Handoff.Template,
+			ctx.rel(plan.LogPath), launch.Display(plan.Argv, plan.Handoff.Prompt))
+		return nil
+	}
+
+	// The agent runs metis itself: it needs the repository lock.
+	releaseRepoLock()
+	var echo io.Writer = os.Stdout
+	if jsonOutput() {
+		echo = nil
+	}
+	sigCtx, stop := signal.NotifyContext(stdcontext.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	res, err := plan.run(sigCtx, ctx, echo)
+	var moved *movedError
+	if errors.As(err, &moved) {
+		return fmt.Errorf("%s: run metis launch again", moved.msg)
+	}
+	if err != nil {
+		return err
+	}
+	if jsonOutput() {
+		v := plan.view()
+		v.ExitCode, v.TimedOut, v.Duration = &res.ExitCode, res.TimedOut, res.Duration.Round(time.Second).String()
+		if err := printJSON(cmd, v); err != nil {
 			return err
 		}
-		if jsonOutput() {
-			v := plan.view()
-			v.ExitCode, v.TimedOut, v.Duration = &res.ExitCode, res.TimedOut, res.Duration.Round(time.Second).String()
-			if err := printJSON(cmd, v); err != nil {
-				return err
-			}
-		} else {
-			fmt.Fprintf(os.Stderr, "metis: session ended (exit %d, %s); log: %s\n", res.ExitCode, res.Duration.Round(time.Second), ctx.rel(plan.LogPath))
-		}
-		switch {
-		case res.TimedOut && res.ExitCode == 0:
-			return exitWithCode(cmd, 1)
-		case res.ExitCode != 0:
-			return exitWithCode(cmd, res.ExitCode)
-		}
-		return nil
-	},
+	} else {
+		fmt.Fprintf(os.Stderr, "metis: session ended (exit %d, %s); log: %s\n", res.ExitCode, res.Duration.Round(time.Second), ctx.rel(plan.LogPath))
+	}
+	switch {
+	case res.TimedOut && res.ExitCode == 0:
+		return exitWithCode(cmd, 1)
+	case res.ExitCode != 0:
+		return exitWithCode(cmd, res.ExitCode)
+	}
+	return nil
 }
 
 // sessionPlan is one session, resolved and rendered, before it runs.
@@ -176,6 +180,10 @@ func planSession(ctx *context, l *ledger.Ledger, id, role, tmpl, branch string) 
 	if h.AgentSlug == "" {
 		return nil, &launchError{ruleNoLauncher, fmt.Sprintf("slice %s names no %s and no routing applies — metis edit %s --%s <slug>", h.Slice, strings.ToLower(h.Role), h.Slice, strings.ToLower(h.Role))}
 	}
+	return prepareSession(ctx, h)
+}
+
+func prepareSession(ctx *context, h *handoffResult) (*sessionPlan, error) {
 	agent, ok := ctx.cfg.Agents[h.AgentSlug]
 	if !ok {
 		return nil, &launchError{ruleNoLauncher, fmt.Sprintf("agent %q (the %s of %s) is not configured under agents", h.AgentSlug, strings.ToLower(h.Role), h.Slice)}
@@ -302,11 +310,17 @@ func currentAutoBranch(ctx *context) string {
 // commands a session runs (next, status, verify, commit, handoff) name
 // the slice metis auto launched the session for.
 func (c *context) dispatch(l *ledger.Ledger) *ledger.DispatchResult {
+	var r *ledger.DispatchResult
 	if b := currentAutoBranch(c); b != "" {
 		onBranch := func(s *slice.Slice) bool { return git.AutoBranch(s.ID) == b }
-		if r := l.NextWhere(onBranch); r != nil {
-			return r
-		}
+		r = l.NextWhere(onBranch)
 	}
-	return l.Next()
+	if r == nil {
+		r = l.Next()
+	}
+	if r != nil {
+		r.Role = c.activeRole(r.Slice)
+		r.AgentSlug = agentFor(c, r.Slice, r.Role)
+	}
+	return r
 }

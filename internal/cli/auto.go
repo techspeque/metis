@@ -42,7 +42,7 @@ func init() {
 
 var autoCmd = &cobra.Command{
 	Use:   "auto",
-	Short: "Drive coder and reviewer sessions until a slice needs a person",
+	Short: "Drive briefing, coding and review until a slice needs a person",
 	Long: `Takes every dispatchable slice through coding and the review loop, starting
 for each session the agent and model the slice names (metis launch), until
 a stop rule fires. The ledger is the only state: interrupting it leaves a
@@ -434,6 +434,15 @@ func (r *autoRun) runSession(sig stdcontext.Context, s *slice.Slice, plan *sessi
 	ctx := r.ctx
 	id := s.ID
 	before := r.snap(id)
+	checkBrief := plan.Handoff.Role == string(slice.RoleBriefer) && config.On(ctx.cfg.Auto.Stop.Scope)
+	var tree string
+	if checkBrief {
+		var err error
+		tree, err = git.WorktreeTree(ctx.repoRoot, ctx.cfg.ManagedPaths())
+		if err != nil {
+			return r.errStop(id, err)
+		}
+	}
 	start := time.Now()
 	r.say("session %d on %s: %s %s (%s), log %s", plan.Session, id, strings.ToLower(plan.Handoff.Role), plan.Handoff.AgentSlug, plan.Handoff.Template, ctx.rel(plan.LogPath))
 	res, err := plan.run(sig, ctx, nil)
@@ -525,6 +534,15 @@ func (r *autoRun) runSession(sig stdcontext.Context, s *slice.Slice, plan *sessi
 	}
 	if cur == nil {
 		cur = s
+	}
+	if checkBrief {
+		now, err := git.WorktreeTree(ctx.repoRoot, ctx.cfg.ManagedPaths())
+		if err != nil {
+			return r.errStop(id, err)
+		}
+		if tree != now || after.coded || archived {
+			return ruleStop(ruleScope, cur, true, "the briefer changed implementation files or advanced beyond briefing")
+		}
 	}
 
 	// An agent asked for a person: the slice is parked already.

@@ -48,7 +48,7 @@ human-readable text, which may change between versions.**
 1. Filter to unblocked slices (no incomplete `blocked_by` dependencies)
 2. Sort by priority (p0 > p1 > p2 > p3)
 3. Within same priority, declaration order wins
-4. First slice with `coded: false` → role is **Coder**
+4. First slice with `coded: false` → **Briefer** if configured and a brief is needed, otherwise **Coder**
 5. If `coded: true` but `reviewed: false` → role is **Reviewer**
 6. If both true → skip (should be archived)
 
@@ -80,6 +80,24 @@ Three layers, each usable alone. Planning and gates stay manual.
 | `metis auto` | loops: dispatch, stop rules, launch, check progress, until a slice needs a person |
 | `metis mode` | shows or sets how far `metis auto` takes a slice or a phase |
 
+### `metis plan phase-N [--launch | --dry-run]`
+
+Print a phase planning prompt for `routing.roles.planner`. `--launch` runs
+the planner; `--dry-run` previews its invocation. Review the draft, resolve
+decisions and commit it before seeding. Auto starts from the seeded ledger.
+
+With [role defaults](configuration.md#optional-role-defaults), `next`,
+`handoff`, `launch` and `auto` dispatch a **Briefer** before implementation.
+The briefer works from the current tree and plan, commits just the brief
+with `metis commit --brief --slice <id>` and stops. A draft on disk does
+not advance dispatch. A step still covers one whole slice.
+
+Coder or reviewer: use `metis block <id> --brief --finding "..."` to request
+a corrected contract. A reviewer block starts the usual rework cycle; a
+pre-review request does not. Commit a changed brief to return to coding.
+Use `metis wait <id> --human --reason "..."` for architecture decisions.
+`metis findings --stats` reports brief defects by assigned briefer.
+
 ### `metis handoff [<slice-id>]`
 
 Prints the prompt for the active slice's next role (or the named slice's),
@@ -87,6 +105,7 @@ chosen from ledger state:
 
 | State | Template | Content |
 |---|---|---|
+| briefer assigned, contract missing or revision requested | `brief` | draft or correct the contract, commit and stop |
 | not coded, review_cycles 0 | `code` | kickoff, the brief or the instruction to write it, scope, verify, flip |
 | not coded, review_cycles ≥ 1 | `rework` | the slice's open findings verbatim; fix only these; one commit per finding; flip |
 | coded, review_cycles 0 | `review` | this slice only; the brief governs; read everything first; every issue in one review, one `metis block` per finding; the block reasons |
@@ -120,7 +139,7 @@ metis launch --dry-run              # the argv, the prompt elided
 metis launch feat-0012
 ```
 
-The agent is the slice's own `coder` or `reviewer`, else the routing for
+The agent is the slice's own `briefer`, `coder` or `reviewer`, else the routing for
 its risk. Its argv is `agents.<slug>.launch`, else the built-in default for
 its surface ([configuration](configuration.md#agents)). Metis never
 substitutes an agent: an unconfigured slug, a `surface: human` agent, or a

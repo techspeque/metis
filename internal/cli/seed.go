@@ -72,7 +72,23 @@ var seedCmd = &cobra.Command{
 		// 'metis check' rejects one command later.
 		slugs := ctx.agentSlugs()
 		problems := append([]string{}, result.Errors...)
-		for _, s := range slices {
+		for i := range slices {
+			s := &slices[i]
+			// A generated gate inherits the first workstream's pair only
+			// where there is no configured route for the gate itself.
+			if s.PlanSection == "Phase Gate" {
+				r := ctx.cfg.Routing
+				if r.ByRisk["high"].Coder != "" || r.Roles.Coder != "" {
+					s.Coder = ""
+				}
+				if r.ByRisk["high"].Reviewer != "" || r.Roles.Reviewer != "" {
+					s.Reviewer = ""
+				}
+			}
+			ctx.assignRoles(s)
+			if s.Briefer != "" && !slugs[s.Briefer] {
+				problems = append(problems, fmt.Sprintf("%s: unknown briefer %q", s.ID, s.Briefer))
+			}
 			switch {
 			case s.Coder == "":
 				problems = append(problems, fmt.Sprintf("%s: no coder declared", s.ID))
@@ -100,6 +116,9 @@ var seedCmd = &cobra.Command{
 		if dryRun {
 			fmt.Printf("Would create %d slice(s):\n\n", len(slices))
 			for _, s := range slices {
+				if s.Briefer != "" {
+					fmt.Printf("  briefer=%s\n", s.Briefer)
+				}
 				fmt.Printf("  %-24s %-6s %-8s coder=%s reviewer=%s\n",
 					s.ID, s.Risk, s.Stage, s.Coder, s.Reviewer)
 				fmt.Printf("  %s\n\n", s.Title)

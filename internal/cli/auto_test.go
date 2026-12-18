@@ -201,6 +201,19 @@ func expectStop(t *testing.T, out string, code, wantCode int, rule string) {
 	}
 }
 
+func TestAutoBriefRevision(t *testing.T) {
+	dir := makeAutoProject(t, "  mode: auto\n  branch: off\nrouting:\n  roles: {briefer: coder/a}", []autoSlice{{id: "s-1"}},
+		"brief", "code", "rebrief", "brief", "code", "pass")
+	out, code := runAuto(t)
+	expectStop(t, out, code, 0, ruleBacklogEmpty)
+	if sessions(t) != 6 || strings.Count(out, "briefer coder/a (brief)") != 2 || !strings.Contains(out, "coder coder/a (rework)") {
+		t.Fatal(out)
+	}
+	if a := archivedIDs(t, dir); !strings.Contains(a, "review_cycles: 1") || strings.Contains(a, "brief_request:") {
+		t.Fatal(a)
+	}
+}
+
 func TestAutoCleanPass(t *testing.T) {
 	dir := makeAutoProject(t, "  mode: auto\n  branch: off", []autoSlice{{id: "s-1"}}, "code", "pass")
 	out, code := runAuto(t)

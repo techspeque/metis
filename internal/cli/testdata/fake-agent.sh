@@ -12,6 +12,15 @@ arg="${action#*:}"
 echo "fake $slug: session $n on $slice: $action"
 
 case "$action" in
+brief)
+	grep -q 'role Briefer' "$prompt_file" || exit 1
+	mkdir -p .metis/briefs
+	printf '# Revision %s\n\n## Declared file scope\n\n- **owned_paths:** src/%s.txt\n' "$n" "$slice" > ".metis/briefs/$slice.md"
+	metis commit --brief --slice "$slice" || exit 1
+	;;
+rebrief)
+	metis block "$slice" --brief --finding "missing boundary condition" || exit 1
+	;;
 code|code+limit)
 	if [ ! -f ".metis/briefs/$slice.md" ]; then
 		mkdir -p .metis/briefs

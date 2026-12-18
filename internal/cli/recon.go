@@ -38,6 +38,11 @@ Completed/archived work is never touched — always fix forward.`,
 		// Determine coder/reviewer
 		coder, _ := cmd.Flags().GetString("coder")
 		reviewer, _ := cmd.Flags().GetString("reviewer")
+		if ctx.cfg.Routing.Roles != (config.RoleRoutes{}) || len(ctx.cfg.Routing.ByRisk) > 0 {
+			routed := slice.Slice{Risk: slice.RiskMedium, Coder: coder, Reviewer: reviewer}
+			ctx.assignRoles(&routed)
+			coder, reviewer = routed.Coder, routed.Reviewer
+		}
 
 		if coder == "" {
 			coder = pickAgent(ctx.cfg.Routing.High, 0)
@@ -87,6 +92,7 @@ Completed/archived work is never touched — always fix forward.`,
 			Created:  time.Now().Format("2006-01-02"),
 		}
 
+		ctx.assignRoles(&s)
 		if err := l.Add(&s); err != nil {
 			return err
 		}

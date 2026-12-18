@@ -86,10 +86,13 @@ func GenerateKickoff(cfg *config.Config, role string) string {
 	b.WriteString("These are the exit codes of `metis verify` itself, and it prints a VERDICT line for 1 and 2. ")
 	b.WriteString("The exit code of the command it ran appears in the output and is not one of them: `make` exits 2 for any failed target, and that is exit 1 here.\n\n")
 
+	if role == "" || role == "briefer" {
+		b.WriteString("## Briefer Flow\n\nRead `metis handoff <id>` and the current tree. Write or revise only the scope contract; `metis commit --brief --slice <id>` then stop. Escalate architectural choices with `metis wait <id> --human --reason \"...\"`.\n\n")
+	}
 	if role == "" || role == "coder" {
 		b.WriteString("## Step 6a: Coder Flow\n\n")
 		b.WriteString("1. **Read interfaces** — `metis interfaces` output (if configured)\n")
-		b.WriteString("2. **Write brief** — `metis brief <id> --write`, edit it, `metis commit --brief`\n")
+		b.WriteString("2. **Read the committed brief**. Only if absent and you are the dispatched coder, use `metis brief <id> --write`, edit it, `metis commit --brief`. With a separate briefer, request a specification correction via `metis block <id> --brief --finding \"...\"` and stop instead of widening scope.\n")
 		b.WriteString("3. **Implement** — within declared scope only; comments and documents per the Conventions section of `metis instructions`\n")
 		b.WriteString("4. **Verify** — `metis verify --post`\n")
 		b.WriteString("5. **Flip** — `metis commit --flip coded --slice <id>` (the id from Step 2)\n")
@@ -104,6 +107,7 @@ func GenerateKickoff(cfg *config.Config, role string) string {
 		b.WriteString("## Step 6b: Reviewer Flow\n\n")
 		b.WriteString("1. **Locate commits** — `metis log <id>`\n")
 		b.WriteString("2. **Read brief** — `metis brief <id>`\n")
+		b.WriteString("   Check against the cited plan and ADRs. With a separate briefer, route a specification defect via `metis block <id> --brief --finding \"...\"`; park architectural decisions for a human.\n")
 		b.WriteString("3. **Audit scope** — `metis log <id> --validate` (format + files vs brief scope; FAIL -> block)\n")
 		b.WriteString("4. **Walk checklist** — one-line verdict per item, citing `file:line`\n")
 		b.WriteString("5. **Verify before passing** — `metis verify --post`; a tree that already passed is not re-run (`--force` re-runs it). A block needs no verify.\n")

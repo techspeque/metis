@@ -16,6 +16,7 @@ type Workstream struct {
 	Workstream string
 	Title      string
 	Risk       slice.Risk
+	Briefer    string
 	Coder      string
 	Reviewer   string
 	Stage      string
@@ -162,6 +163,8 @@ func Parse(content string) *ParseResult {
 			switch key {
 			case "risk":
 				currentWS.Risk = slice.Risk(strings.ToLower(val))
+			case "briefer":
+				currentWS.Briefer = val
 			case "coder":
 				currentWS.Coder = val
 			case "reviewer":
@@ -222,6 +225,7 @@ func ToSlices(result *ParseResult, planFile string, sliceType slice.WorkType) []
 			Priority:    slice.PriorityP2,
 			Risk:        w.Risk,
 			Stage:       w.Stage,
+			Briefer:     w.Briefer,
 			Coder:       w.Coder,
 			Reviewer:    w.Reviewer,
 			Plan:        planFile,
