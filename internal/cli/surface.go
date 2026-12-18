@@ -17,11 +17,17 @@ func init() {
 var surfaceCmd = &cobra.Command{
 	Use:   "surface",
 	Short: "Manage agent surface adapter files",
+	Long: `Adapters tell agent tools how to work in this checkout. Validate after a
+Metis upgrade or configuration change. Generation rewrites CLAUDE.md,
+AGENTS.md, opencode.json and .claude/settings.json. Review local edits first.`,
 }
 
 var surfaceGenerateCmd = &cobra.Command{
 	Use:   "generate",
 	Short: "Write/overwrite surface adapter files from current config",
+	Long: `Regenerate the project's agent instructions and tool settings. This
+overwrites generated files. Review git diff and commit the updated files
+with the configuration that produced them.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

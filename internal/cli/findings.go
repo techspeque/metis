@@ -357,6 +357,12 @@ worth-remembering observations that don't warrant blocking the review.`,
 var findingsCmd = &cobra.Command{
 	Use:   "findings",
 	Short: "Show review findings",
+	Long: `Inspect review feedback by slice, severity, category or status. Use
+--stats for first-pass rates and brief defects by assigned briefer.
+
+To request rework use 'metis block'. For advice use 'metis findings record'.
+Resolve a fixed issue with evidence; waive an accepted issue with a named
+decision. Run 'metis help findings resolve' for the evidence formats.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

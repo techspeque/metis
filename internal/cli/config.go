@@ -94,7 +94,10 @@ var configSetCmd = &cobra.Command{
 	Short: "Set one configuration value (comments are preserved)",
 	Long: `Sets a value in .metis/project.yaml by dotted key path. The edit preserves
 comments and unrelated formatting. Lists take comma-separated values.
-Run 'metis check --config' afterwards to validate the full configuration.`,
+Use an agent slug (a name you choose) in routing.roles.planner, briefer,
+coder or reviewer. To change one role by risk set, for example,
+routing.by_risk.high.coder. Existing assignments stay in the ledger.
+Refresh generated instructions, validate and commit the changes.`,
 	Args: cobra.ExactArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()

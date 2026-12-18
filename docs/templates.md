@@ -1,5 +1,7 @@
 # Document Templates
 
+[Docs](README.md) / **Templates** · [Worked plan and brief](quickstart.md) · [Session handoffs](commands.md#metis-handoff-slice-id)
+
 > **Audience:** agents produce these documents; humans review and approve
 > them.
 
@@ -77,7 +79,8 @@ Standard notation for referencing other Metis artifacts:
 
 **Key constraints:**
 - Workstream headings follow `## Workstream N.M: Title` (the template default; `###` depth also parses)
-- Metadata fields (`Risk`, `Coder`, `Reviewer`, `Stage`) MUST use exact casing
+- Use `- **Risk:** low` style metadata. Keys are case-insensitive.
+- Omit `Briefer`, `Coder` or `Reviewer` lines covered by [role defaults](routing.md). Remove any unfilled agent placeholders: they would be treated as explicit slugs.
 - Each workstream = one slice = one reviewable unit of work
 
 **How to use:** Tell an agent: "Create an implementation plan for Phase N
@@ -85,9 +88,26 @@ using the template at `.metis/templates/plan.md` and the OVERVIEW as input."
 
 **What `metis seed` extracts:**
 - Phase/workstream hierarchy → slice IDs (`phase-N-ws-N.M`)
-- Risk/coder/reviewer/stage → slice metadata
+- Risk/briefer/coder/reviewer/stage → slice metadata
 - Plan file + section references → traceability
 - Workstream titles → slice titles
+
+The `## Phase Gate` heading creates a high-risk gate that depends on the
+phase's workstreams. A list of dependencies in prose does not create
+ledger edges between ordinary workstreams. Set those with
+`metis edit phase-1-ws-1.2 --blocked-by phase-1-ws-1.1`. Preview IDs and
+assignments with `metis seed .metis/plans/phase-1.md --dry-run -o json`.
+
+### Brief or handoff?
+
+`metis brief <id> --write` creates the **contract** for one slice. Git
+stores it in `.metis/briefs/`. `metis handoff` renders the **instructions**
+for one session. It selects `brief`, `code`, `rework`, `review`,
+`re-review` or `gate-review`. To customise one prompt, put a Go template
+in `.metis/templates/handoff/<name>.md.tmpl`. Start from the matching
+[built-in template](../internal/templates/handoff) and preview with
+`metis handoff <id> --template review`. A `## Review` section in the
+brief replaces the project checklist for that review.
 
 ---
 

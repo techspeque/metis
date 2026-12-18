@@ -1,5 +1,7 @@
 # Agent Session Protocol
 
+[Docs](README.md) / **Session protocol** · [Briefer](#briefer-flow) · [Coder](#step-6a-coder-flow) · [Reviewer](#step-6b-reviewer-flow) · [Recovery](troubleshooting.md)
+
 > **Audience:** agents — and humans who want to understand exactly what
 > agents do. This is what `metis kickoff` generates dynamically from your
 > configuration; agents receive it live, so the binary is always the
@@ -7,7 +9,8 @@
 
 ## Overview
 
-Every autonomous agent session follows the same deterministic protocol:
+Phase planning precedes dispatch: the planner drafts a plan for a person
+to review and seed. Once slices exist, each session has one role:
 
 ```
 Session start
@@ -16,12 +19,12 @@ Session start
     → Self-identify and match
     → Read instructions (risk-scaled)
     → Pre-flight verification
-    → Execute (Coder flow or Reviewer flow)
+    → Execute (Briefer, Coder or Reviewer)
     → Report
 ```
 
-No pasted prompt is needed. The agent reads `AGENTS.md` (auto-loaded by all
-surfaces), which directs it to run `metis kickoff` immediately.
+The generated adapters point agents to `metis kickoff`. If a tool does
+not load repository instructions, supply `metis handoff` explicitly.
 
 **Structured output contract:** every read command accepts `-o json`
 (see [commands.md](commands.md#output-format)). Whenever the protocol needs
@@ -77,7 +80,8 @@ deterministic — priority ordering, dependency resolution, and role assignment
 are handled by the tool. The `id`, `role`, and `agent_slug` fields drive the
 following steps.
 
-If the output is `{"active": false}`: report "backlog empty" and stop.
+If `active` is false, report any `waiting` entries and stop. No eligible
+slice does not necessarily mean every slice is done.
 
 ---
 
@@ -135,6 +139,20 @@ verify depends on more than the tree and the env check.
 
 ---
 
+## Briefer flow
+
+When `role` is **Briefer**, read the plan section, cited decisions, prior
+slice reports and current interfaces. Use `metis handoff <id>` to see
+revision requests. Write a contract against the current tree:
+
+1. Start with `metis brief <id> --write` or revise the existing brief.
+2. Name the outcome, exclusions, owned and read-only files, boundary
+   cases, tests and review evidence. [See a concrete example](quickstart.md#3-briefer-commit-the-boundaries).
+3. If an architectural decision is missing, use
+   `metis wait <id> --human --reason "..."` and stop.
+4. Commit with `metis commit --brief --slice <id>` and stop. Preserve
+   existing reports when revising a contract. Do not implement or flip.
+
 ## Step 6a: Coder Flow
 
 If `metis next` assigned role = **Coder**:
@@ -142,7 +160,10 @@ If `metis next` assigned role = **Coder**:
 1. **Read interfaces** — `metis interfaces` output (if configured).
    Real signatures prevent hallucinated ones.
 
-2. **Write brief** — `metis brief <id> --write` generates the template.
+2. **Read the committed brief.** With a dedicated briefer, send a
+   missing requirement back using `metis block <id> --brief --finding "..."`
+   and stop. Only when no brief exists and you own both tasks, use
+   `metis brief <id> --write` to generate the template.
    Edit it to declare:
    - Goal (one sentence)
    - Architectural context (interfaces consumed/implemented)
@@ -150,12 +171,13 @@ If `metis next` assigned role = **Coder**:
    - Definition of Done (testable criteria)
    - Test plan
    
-   Then commit: `metis commit --brief`
+   Commit a new brief with `metis commit --brief --slice <id>`.
 
 3. **Implement** — within declared scope only.
    - Only touch files in `owned_paths`
-   - If you genuinely need to touch something outside scope, declare it
-     in the brief's "Out-of-scope touches" section with rationale
+   - Resolve scope changes before editing. A note in the report does not
+     add a path to `owned_paths`.
+   - Stage your changes and run `metis commit --slice <id> -m "..."`.
    - If the slice needs a non-goal item, STOP and report
 
 4. **Verify** — `metis verify --post`
@@ -177,7 +199,10 @@ If `metis next` assigned role = **Reviewer**:
 
 1. **Locate commits** — `metis log <id>`
 
-2. **Read brief** — `metis brief <id>` (reads the committed brief)
+2. **Read brief** — `metis brief <id>`. Compare it with the relevant plan
+   and ADRs. If the file is dirty, the audit uses the version at `HEAD`.
+   Route a specification defect to the assigned briefer with
+   `metis block <id> --brief --finding "..."`. Decisions belong to a person.
 
 3. **Audit scope** — `metis log <id> --validate`: deterministic check that
    every commit matches the format and every touched file falls inside the

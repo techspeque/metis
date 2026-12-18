@@ -28,8 +28,8 @@ var workspaceCmd = &cobra.Command{
 
 Workspaces let you operate on projects from anywhere: 'metis workspace use'
 sets the fallback project for commands run outside any repo, and the
---workspace flag targets a registered project explicitly. Inside a repo,
-the repo itself always wins — the active workspace is never consulted.`,
+--workspace flag targets a registered project explicitly. Resolution order:
+--workspace, METIS_WORKSPACE, current checkout, active workspace.`,
 }
 
 // workspaceRow is the JSON shape of a workspace registry entry.

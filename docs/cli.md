@@ -1,5 +1,12 @@
 # CLI Reference
 
+[Docs](README.md) / **CLI** · [Setup](#project--user-setup) · [Dispatch](#dispatch--orientation) · [Sessions](#auto) · [Work](#work-management) · [Review](#slice-lifecycle) · [Verification](#verification) · [Settings](#configuration--rules)
+
+Run `metis help <command>` or `metis help <command> <subcommand>` for
+examples matching your installed version. In this reference `<id>` is a
+value to replace, not a literal argument. `—` under JSON means use text
+or the exit status rather than expecting a structured response.
+
 > **Audience:** both personas. Every command, subcommand, and flag, with who
 > uses it. For task-oriented guidance see [commands.md](commands.md); for
 > the agent protocol see [protocol.md](protocol.md).
@@ -15,7 +22,7 @@ Available on every command.
 | Flag | Values | Audience | Description |
 |---|---|---|---|
 | `-o, --output` | `text` (default), `json` | Both | Output format. Resolution: flag → `METIS_OUTPUT` env → text. Agents always pass `-o json` when reading values. |
-| `-w, --workspace` | registered name | Human | Operate on a registered workspace instead of the current directory. Also via `METIS_WORKSPACE` env. Never used by agents — inside a repo, cwd discovery always wins. |
+| `-w, --workspace` | registered name | Human | Explicit flag → `METIS_WORKSPACE` → checkout → active workspace. Agents should use the checkout without overrides. |
 | `-h, --help` | | Both | Help for any command. |
 | `--version` | | Both | Version one-liner (see also `metis version`). |
 
@@ -33,14 +40,15 @@ Available on every command.
 `stage`, `role`, `agent_slug`, `agent_label`, `plan`, `plan_section`,
 `review_cycles`, `reading_rule`, `template` (the handoff template),
 `auto` (`ok` or the metis auto stop rule that would fire), `auto_mode`,
-`auto_mode_source`, `waiting`. `{"active": false}` means the backlog is
-empty.
+`auto_mode_source`, `waiting`. `active: false` means nothing is dispatchable.
+Check `waiting` and unresolved dependencies. Optional fields can be absent.
 
 ## Auto
 
 | Command | Flags | JSON | Audience |
 |---|---|---|---|
-| `metis handoff [<id>]` | `--role <coder\|reviewer>` · `--template <code\|rework\|review\|re-review\|gate-review>` | ✓ | Human |
+| `metis plan phase-N` | `--launch` · `--dry-run` | ✓ | Human |
+| `metis handoff [<id>]` | `--role <briefer\|coder\|reviewer>` · `--template <brief\|code\|rework\|review\|re-review\|gate-review>` | ✓ | Human |
 | `metis launch [<id>]` | `--dry-run` · `--role` · `--template` | ✓ | Human |
 | `metis auto` | `--until <gate\|phase\|empty\|slice:<id>>` · `--max-slices <n>` · `--dry-run` · `--mode <manual\|step\|auto>` · `--step` · `--slice <id>` · `--phase <phase>` · `--status` | ✓ | Human |
 | `metis mode [<id>] [<mode>]` | `--phase <phase>` · `--clear` | ✓ | Human |
@@ -53,12 +61,13 @@ do), 3 when it stopped and needs a person, 130 when interrupted. See
 
 | Command | Flags | JSON | Audience |
 |---|---|---|---|
-| `metis add <type>` | `--title`\* · `--coder`\* · `--reviewer`\* · `--risk <low\|medium\|high>` · `--priority <p0-p3>` · `--stage` · `--plan` · `--plan-section` · `--blocked-by <id,id>` · `--id` · `--notes` · `--after <id>` · `--before <id>` | — | Both (recon) |
-| `metis edit <id>` | `--title` · `--risk` · `--priority` · `--stage` · `--coder` · `--reviewer` · `--plan` · `--plan-section` · `--blocked-by` (replaces list) · `--notes` · `--max-review-cycles <n>` | — | Both (recon) |
-| `metis seed <plan-file>` | `--append` · `--dry-run` · `--phase <n>` · `--type <worktype>` | — | Human |
+| `metis add <type>` | `--title`\* · `--briefer` · `--coder` · `--reviewer` · `--risk <low\|medium\|high>` · `--priority <p0-p3>` · `--stage` · `--plan` · `--plan-section` · `--blocked-by <id,id>` · `--id` · `--notes` · `--after <id>` · `--before <id>` | — | Both (recon) |
+| `metis edit <id>` | `--title` · `--risk` · `--priority` · `--stage` · `--briefer` · `--coder` · `--reviewer` · `--plan` · `--plan-section` · `--blocked-by` (replaces list) · `--notes` · `--max-review-cycles <n>` | — | Both (recon) |
+| `metis seed <plan-file>` | `--append` · `--dry-run` · `--phase <n>` · `--type <worktype>` | preview (`--dry-run`) | Human |
 | `metis recon` | `--coder` · `--reviewer` · `--priority` | — | Human |
 
-\* required. Slice types: `feat`, `fix`, `refactor`, `debt`, `remove`,
+\* required. Supply a coder and reviewer unless [routing](routing.md) provides them.
+Slice types: `feat`, `fix`, `refactor`, `debt`, `remove`,
 `chore`, `security`, `gate`, `recon`.
 
 `edit` only changes the fields whose flags are passed. Done slices are
@@ -66,15 +75,16 @@ immutable — `reopen` first.
 
 ## Slice Lifecycle
 
-All state transitions are atomic: the commands below commit the state files
-they change, so the tree is never left dirty between protocol steps.
+Use `--slice` to bind a commit or verification to the dispatched ID.
+After setup, configuration or seeding, check `git status` for state you
+still need to commit.
 
 | Command | Flags | JSON | Audience |
 |---|---|---|---|
 | `metis commit` | `-m/--message` · `--prefix` · `--brief` · `--flip <coded\|reviewed>` · `--agent <slug>` (identity, required for reviewed flips) · `--slice <id>` (dispatch binding) · `--amend` | — | Agent |
 | `metis log <id>` | `--validate` (scope + format audit; exit 1 on violations) | ✓ | Agent (reviewer), Both |
 | `metis state merge <base> <ours> <theirs>` | `--path <git's %P>` · `--kind <ledger\|archive\|findings>` (a git merge driver for the state files; exit 1 on a real conflict) | — | Human |
-| `metis block <id>` | `--severity <P1\|P2\|P3>` · `--category <cat>` · `--finding "<text>"` · `--file <path>` · `--follow-on <finding-id>` | — | Agent (reviewer) |
+| `metis block <id>` | `--brief` (requires `--finding` and briefer) · `--severity <P1\|P2\|P3>` · `--category <cat>` · `--finding "<text>"` · `--file <path>` · `--follow-on <finding-id>` | — | Both |
 | `metis skip <id>` | `--reason`\* | — | Both (recon) |
 | `metis wait <id>` | `--reason`\* · `--until <RFC 3339>` · `--for <duration>` · `--clear` · `--human` (only a person clears it) | — | Agent, Both |
 | `metis remove <id>` | `--reason`\* | — | Human |
@@ -100,7 +110,7 @@ Finding categories: `auth`, `protocol`, `scope`, `tests`, `arch-dup`,
 
 | Command | Flags | JSON | Audience |
 |---|---|---|---|
-| `metis verify` | `--pre` · `--post` · `--env` (environment check only) · `--force` · `--scope <name>` | — | Agent, Both |
+| `metis verify` | `--pre` · `--post` · `--slice <id>` · `--env` (environment check only) · `--force` · `--scope <name>` | — | Agent, Both |
 | `metis interfaces` | — | — | Agent |
 | `metis check` | `--config` · `--ledger` | ✓ | Both |
 
@@ -114,7 +124,7 @@ annotation naming the amending ADR.
 
 | Command | Flags | JSON | Audience |
 |---|---|---|---|
-| `metis kickoff` | `--role <coder\|reviewer>` | ✓ | Agent |
+| `metis kickoff` | `--role <briefer\|coder\|reviewer>` | ✓ | Agent |
 | `metis instructions` | `--for <id>` (risk-scaled) | ✓ | Agent |
 | `metis brief <id>` | `--write` | ✓ (read mode) | Agent |
 | `metis surface generate` | — | — | Human |
@@ -144,7 +154,7 @@ version** changed since the last generate.
 | Command | Subcommands / flags | JSON | Audience |
 |---|---|---|---|
 | `metis init` | `--from <config-path>` · `--auto-mode <step\|auto\|manual>` | — | Human |
-| `metis findings` | `--severity` · `--category` · `--slice` · `--stats` | ✓ | Human |
+| `metis findings` | `--severity` · `--category` · `--slice` · `--status` · `--stats` | ✓ | Human |
 | `metis workspace` (`ws`) | `add <name> [path]` · `remove <name>` · `use <name>` · `current` · `list` | ✓ (`list`, `current`) | Human only |
 | `metis version` | — | ✓ | Both |
 | `metis completion <shell>` | bash · zsh · fish · powershell | — | Human |
@@ -157,5 +167,5 @@ registers the project in the user-level workspace registry.
 | Variable | Purpose |
 |---|---|
 | `METIS_OUTPUT` | Default output format (`text`/`json`); the `-o` flag wins |
-| `METIS_WORKSPACE` | Select a registered workspace by name; cwd discovery still wins inside a repo |
+| `METIS_WORKSPACE` | Select a registered workspace by name, overriding checkout discovery unless `-w` is set |
 | `METIS_USER_CONFIG` | Override the user config location (default `~/.metis/config.yaml`); mainly for tests |

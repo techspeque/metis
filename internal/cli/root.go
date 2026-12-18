@@ -35,10 +35,17 @@ func SetVersion(v string) {
 // rootCmd is the base command for the metis CLI.
 var rootCmd = &cobra.Command{
 	Use:   "metis",
-	Short: "The meta-harness that orchestrates AI coding agents",
-	Long: `Metis is a CLI tool for managing autonomous coding-agent workflows.
-It enforces disciplined, bounded, independently-reviewed units of work
-across any technology stack and any agent surface.`,
+	Short: "Plan, dispatch and review coding work in Git",
+	Long: `Metis turns a plan into small, reviewable changes called slices.
+Each slice has a committed brief, an implementation and a review.
+
+New project?  metis help init        Set up Metis in a Git repository
+Joining one?  metis check            Validate configuration and work queue
+What's next?  metis next             See the slice, role and assigned agent
+Ready to run? metis auto --dry-run   Preview the next session or stop reason
+
+Use "metis help <command>" for examples, including "metis help config set".
+Walkthrough: https://github.com/techspeque/metis/blob/main/docs/quickstart.md`,
 	Version: version,
 	// Runtime errors should not bury the error line under the flag help —
 	// especially for agents, where the one line is the signal.
@@ -61,6 +68,7 @@ func init() {
 
 // Execute runs the root command and returns the process exit code.
 func Execute() int {
+	configureHelp(rootCmd)
 	// Update version template dynamically (since init() runs before SetVersionInfo)
 	rootCmd.SetVersionTemplate(fmt.Sprintf("metis %s (%s) built %s\n", version, commit, date))
 	err := rootCmd.Execute()

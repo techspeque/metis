@@ -26,10 +26,15 @@ func init() {
 var initCmd = &cobra.Command{
 	Use:   "init",
 	Short: "Initialize a new Metis project",
-	Long: `Sets up the .metis/ directory structure and generates surface adapters.
-Non-interactive; configure afterwards with 'metis config set' (the Next
-steps it prints are copy-pasteable). Use --from <config> to scaffold from
-an existing configuration file.`,
+	Long: `Run from a Git project root. Creates .metis/, registers the workspace
+and writes agent instructions, including AGENTS.md and CLAUDE.md. Check
+existing files before generating adapters. Use --auto-mode to skip the
+mode question for a new project, or --from .metis/project.yaml to scaffold
+from an existing config.
+
+Replace the placeholder verify command with your real test command.
+Configure agents, run 'metis surface generate' and 'metis check', then
+review and commit the setup. The default work branch is dev.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		from, _ := cmd.Flags().GetString("from")
 		autoMode, _ := cmd.Flags().GetString("auto-mode")
@@ -240,17 +245,19 @@ an existing configuration file.`,
 		fmt.Println("  AGENTS.md          — governance + full agent contract")
 		fmt.Println("  opencode.json      — opencode adapter")
 		fmt.Println("\nNext steps (copy-paste, adjust slugs/commands to taste):")
-		fmt.Println("  git checkout -b " + cfg.Project.IntegrationBranch + "   # agents only work on the integration branch")
+		fmt.Println("  git switch -c " + cfg.Project.IntegrationBranch + "   # if it exists, use git switch without -c")
 		fmt.Println("  metis config set project.overview OVERVIEW.md")
 		fmt.Println("  metis config set commands.verify \"go test ./...\"")
 		fmt.Println("  metis config set agents.claude-code/opus.surface claude-code")
 		fmt.Println("  metis config set agents.claude-code/opus.model opus")
 		fmt.Println("  metis config set agents.claude-code/opus.label \"Claude Code (Opus)\"")
-		fmt.Println("  metis surface generate   # regenerate adapters after config changes")
-		fmt.Println("  metis config set auto.mode step   # how metis auto runs: step | auto | manual")
-		fmt.Println("  metis check              # green means ready to plan")
-		fmt.Println("\nThen write OVERVIEW.md and ask an agent to plan Phase 0 using")
-		fmt.Println("the template in .metis/templates/plan.md — seed it with 'metis seed'.")
+		fmt.Println("  metis config set routing.roles.planner claude-code/opus")
+		fmt.Println("  metis config set routing.roles.coder claude-code/opus")
+		fmt.Println("  metis config set routing.roles.reviewer human")
+		fmt.Println("  metis surface generate   # refresh adapters after config changes")
+		fmt.Println("  metis check")
+		fmt.Println("\nWrite OVERVIEW.md, review the setup diff and commit it.")
+		fmt.Println("Then use 'metis plan phase-1' for a prompt or 'metis help seed' for an existing plan.")
 		return nil
 	},
 }

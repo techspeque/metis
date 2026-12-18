@@ -23,8 +23,13 @@ func init() {
 var seedCmd = &cobra.Command{
 	Use:   "seed <plan-file>",
 	Short: "Parse a plan file and generate ledger entries",
-	Long:  `Parses a structured implementation plan and creates slice entries in the ledger.`,
-	Args:  cobra.ExactArgs(1),
+	Long: `Turn workstreams into slices in .metis/slices.yaml. Use the format in
+.metis/templates/plan.md. A Phase Gate depends on that phase's workstreams.
+
+Preview first: check the IDs, risk and assigned agents. Explicit agent
+lines override risk and project defaults. Use --append for new work when
+the ledger has entries. Review and commit the resulting state before launch.`,
+	Args: cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

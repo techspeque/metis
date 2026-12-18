@@ -54,7 +54,9 @@ var instructionsCmd = &cobra.Command{
 var kickoffCmd = &cobra.Command{
 	Use:   "kickoff",
 	Short: "Emit the session protocol",
-	Long:  `Generates the step-by-step procedure an agent follows from session start.`,
+	Long: `Print the project protocol without launching an agent. Use only the flow
+matching the role from 'metis next'. For a prompt with the current slice,
+agent and findings use 'metis handoff'. Phase planning uses 'metis plan'.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {

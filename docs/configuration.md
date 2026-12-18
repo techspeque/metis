@@ -1,5 +1,10 @@
 # Configuration Reference
 
+[Docs](README.md) / **Configuration** · [Agents](#agents) · [Routing](#routing) · [Verification](#commands) · [Auto](#auto) · [Validation](#validation)
+
+For a complete working arrangement, start with the [routing recipes](routing.md).
+Use this page to look up individual fields and defaults.
+
 > **Audience:** human developers — configuration is human-owned; agents
 > only read it (`metis config get`).
 
@@ -12,7 +17,9 @@ Complete reference for `.metis/project.yaml` — the single configuration file f
 
 ## Minimal Configuration
 
-The smallest valid `.metis/project.yaml`:
+A small single-agent example for a Go repository. Replace the test
+command and model as appropriate. Self-review is explicit here; use a
+separate reviewer for independent sign-off.
 
 ```yaml
 version: 1
@@ -26,8 +33,11 @@ agents:
     model: opus
     label: "Claude Code (Opus)"
 
+routing:
+  roles: {coder: claude-code/opus, reviewer: claude-code/opus}
+  review: self
 commands:
-  verify: "echo 'no verify configured'"
+  verify: "go test ./..."
 ```
 
 Everything else uses defaults.
@@ -265,8 +275,9 @@ routing:
 
 All slugs in routing lists must exist in the `agents` map.
 
-Cross-vendor review (reviewer ≠ coder) is enforced at validation, seed, and
-flip time; `metis commit --flip reviewed --agent <slug>` checks the caller's
+The `cross-vendor` policy enforces distinct slugs. `metis check` warns
+about a shared surface; it cannot prove which provider answered.
+`metis commit --flip reviewed --agent <slug>` checks the caller's
 stated identity against the slice's coder. Set `review: self` to opt into
 single-agent projects, where coder and reviewer may be the same slug.
 

@@ -16,6 +16,9 @@ func init() {
 var archiveCmd = &cobra.Command{
 	Use:   "archive",
 	Short: "Move all done slices to the archive",
+	Long: `Move every completed entry from the active ledger to the archive.
+This is a batch operation. Inspect 'metis list --status done' first.
+Archived work still counts in 'metis progress'.`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		ctx, err := loadContext()
 		if err != nil {
