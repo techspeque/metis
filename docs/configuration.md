@@ -224,6 +224,37 @@ for.
 
 ### `routing`
 
+#### Optional role defaults
+
+```yaml
+routing:
+  roles:
+    planner: claude-code/opus
+    briefer: claude-code/sonnet
+    coder: claude-code/haiku
+    reviewer: codex
+  by_risk:
+    high:
+      coder: claude-code/opus
+  review: cross-vendor
+```
+
+Use registered agent slugs. Set individual entries with, for example,
+`metis config set routing.roles.briefer claude-code/sonnet`. The planner
+is phase-wide. For slice roles, explicit assignments win over `by_risk`,
+then `roles`, then legacy risk lists. `seed` and `add` record the resolved
+assignments; use `edit --briefer`, `--coder` or `--reviewer` to change them.
+In a plan, `- **Briefer:** slug` works like Coder and Reviewer. Omit lines
+covered by defaults. Generated gates use high-risk routes for configured
+roles, otherwise inheriting the first workstream's coder/reviewer pair.
+
+A separate briefer is opt-in. It also applies to existing pending slices
+without a committed brief. Without one the coder still writes the brief.
+The same routing applies to manual, step and auto sessions. `review` remains
+the independence policy; `roles.reviewer` selects the agent.
+
+#### Legacy risk lists
+
 ```yaml
 routing:
   high: [claude-code/opus, opencode/opus]   # Agents for high-risk slices

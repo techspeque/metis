@@ -149,6 +149,8 @@ type Slice struct {
 	Priority     Priority `yaml:"priority" json:"priority"`
 	Risk         Risk     `yaml:"risk" json:"risk"`
 	Stage        string   `yaml:"stage,omitempty" json:"stage,omitempty"`
+	Briefer      string   `yaml:"briefer,omitempty" json:"briefer,omitempty"`
+	BriefRequest string   `yaml:"brief_request,omitempty" json:"brief_request,omitempty"`
 	Coder        string   `yaml:"coder" json:"coder"`
 	Reviewer     string   `yaml:"reviewer" json:"reviewer"`
 	Plan         string   `yaml:"plan,omitempty" json:"plan,omitempty"`
@@ -295,6 +297,7 @@ func (s *Slice) Validate(allowSelfReview bool) []error {
 type Role string
 
 const (
+	RoleBriefer  Role = "Briefer"
 	RoleCoder    Role = "Coder"
 	RoleReviewer Role = "Reviewer"
 )

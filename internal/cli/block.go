@@ -8,9 +8,11 @@ import (
 
 	"github.com/techspeque/metis/internal/findings"
 	"github.com/techspeque/metis/internal/git"
+	"github.com/techspeque/metis/internal/slice"
 )
 
 func init() {
+	blockCmd.Flags().Bool("brief", false, "Send a specification defect to the briefer (requires --finding)")
 	blockCmd.Flags().String("severity", "P2", "Severity: P1|P2|P3")
 	blockCmd.Flags().String("category", "", "Category: auth|protocol|scope|tests|arch-dup|arch-fit|data|maint|security|behavior|performance")
 	blockCmd.Flags().String("finding", "", "Description of the finding")
@@ -38,19 +40,30 @@ without starting a new cycle, so one review can carry several blocks.`,
 		}
 
 		findingText, _ := cmd.Flags().GetString("finding")
+		rebrief, _ := cmd.Flags().GetBool("brief")
+		s := l.FindByID(args[0])
+		if rebrief {
+			if s == nil || s.IsDone() || findingText == "" || agentFor(ctx, s, slice.RoleBriefer) == "" {
+				return fmt.Errorf("--brief requires an unfinished slice, a briefer and --finding")
+			}
+			if s.BriefRequest != "" {
+				s.BriefRequest += "\n"
+			}
+			s.BriefRequest += findingText
+		}
 		// A review carries every blocking finding of its cycle: once the
 		// slice is blocked, another block adds a finding to that cycle.
 		again := l.BlockedForReview(args[0])
-		if again {
+		if rebrief && !s.Coded && !again {
+			// A coder can flag a defect before the first review.
+			fmt.Printf("Requested a revised brief for %s\n", s.ID)
+		} else if again {
 			if findingText == "" {
 				return fmt.Errorf("slice %s is already blocked (cycle %d) — pass --finding to add another blocking finding to this cycle", args[0], l.FindByID(args[0]).ReviewCycles)
 			}
 			fmt.Printf("Already blocked: %s (review_cycles=%d); adding a finding to this cycle\n", args[0], l.FindByID(args[0]).ReviewCycles)
 		} else {
 			if err := l.Block(args[0]); err != nil {
-				return err
-			}
-			if err := ctx.saveLedger(l); err != nil {
 				return err
 			}
 			fmt.Printf("Blocked slice: %s (review_cycles=%d)\n", args[0], l.FindByID(args[0]).ReviewCycles)
@@ -60,6 +73,9 @@ without starting a new cycle, so one review can carry several blocks.`,
 		if findingText != "" {
 			severity, _ := cmd.Flags().GetString("severity")
 			category, _ := cmd.Flags().GetString("category")
+			if rebrief {
+				category = "brief"
+			}
 
 			findingsPath := filepath.Join(ctx.repoRoot, ctx.cfg.Paths.Findings)
 			store, err := findings.Load(findingsPath)
@@ -93,7 +109,9 @@ without starting a new cycle, so one review can carry several blocks.`,
 
 		// State transitions are atomic: commit the ledger and findings so
 		// the block never leaves the tree dirty between sessions.
-		s := l.FindByID(args[0])
+		if err := ctx.saveLedger(l); err != nil {
+			return err
+		}
 		paths := []string{ctx.ledgerPath()}
 		if findingText != "" {
 			paths = append(paths, filepath.Join(ctx.repoRoot, ctx.cfg.Paths.Findings))
@@ -103,6 +121,9 @@ without starting a new cycle, so one review can carry several blocks.`,
 		}
 		message := git.FormatCommitMessage(ctx.cfg, args[0], "chore",
 			fmt.Sprintf("block review (cycle %d)", s.ReviewCycles))
+		if rebrief {
+			message = git.FormatCommitMessage(ctx.cfg, s.ID, "chore", "request brief revision")
+		}
 		if err := git.CommitPaths(ctx.repoRoot, message, paths...); err != nil {
 			return fmt.Errorf("committing block state: %w", err)
 		}

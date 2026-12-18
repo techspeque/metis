@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -76,6 +77,9 @@ The commit subject is formatted as: {prefix}({slice_id}): {message}`,
 
 		// Handle shortcuts
 		briefMode, _ := cmd.Flags().GetBool("brief")
+		if !briefMode && ctx.activeRole(result.Slice) == slice.RoleBriefer {
+			return fmt.Errorf("commit the requested brief with --brief before implementation")
+		}
 		flipMode, _ := cmd.Flags().GetString("flip")
 		amend, _ := cmd.Flags().GetBool("amend")
 
@@ -213,7 +217,32 @@ func commitBrief(ctx *context, sliceID, message string) error {
 	if ctx.cfg.Commits.NoAttribution {
 		full = git.StripAttribution(full)
 	}
-	if err := git.CommitPaths(ctx.repoRoot, full, briefPath); err != nil {
+	paths := []string{briefPath}
+	l, err := ctx.loadLedger()
+	if err != nil {
+		return err
+	}
+	s := l.FindByID(sliceID)
+	updateLedger := false
+	if s != nil && !s.Coded && s.Briefer == "" {
+		s.Briefer = agentFor(ctx, s, slice.RoleBriefer)
+		updateLedger = s.Briefer != ""
+	}
+	if s != nil && s.BriefRequest != "" {
+		old, _ := git.FileAtHead(ctx.repoRoot, ctx.rel(briefPath))
+		if bytes.Equal(old, data) {
+			return fmt.Errorf("the requested brief revision has not changed the brief")
+		}
+		s.BriefRequest = ""
+		updateLedger = true
+	}
+	if updateLedger {
+		if err := ctx.saveLedger(l); err != nil {
+			return err
+		}
+		paths = append(paths, ctx.ledgerPath())
+	}
+	if err := git.CommitPaths(ctx.repoRoot, full, paths...); err != nil {
 		return err
 	}
 	fmt.Printf("Committed brief: %s\n", full)

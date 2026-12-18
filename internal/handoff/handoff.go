@@ -23,6 +23,7 @@ import (
 
 // The handoff templates.
 const (
+	Brief      = "brief"
 	Code       = "code"
 	Rework     = "rework"
 	Review     = "review"
@@ -31,7 +32,7 @@ const (
 )
 
 // Templates lists every template name.
-var Templates = []string{Code, Rework, Review, ReReview, GateReview}
+var Templates = []string{Brief, Code, Rework, Review, ReReview, GateReview}
 
 // ValidTemplate reports whether name is one of Templates.
 func ValidTemplate(name string) bool {
@@ -49,6 +50,9 @@ const OverrideDir = ".metis/templates/handoff"
 
 // Choose returns the template for a slice's role in its current state.
 func Choose(s *slice.Slice, role slice.Role) string {
+	if role == slice.RoleBriefer {
+		return Brief
+	}
 	if role == slice.RoleReviewer {
 		switch {
 		case s.Type == slice.TypeGate:
@@ -68,6 +72,8 @@ func Choose(s *slice.Slice, role slice.Role) string {
 // RoleOf returns the role a template is written for.
 func RoleOf(tmpl string) slice.Role {
 	switch tmpl {
+	case Brief:
+		return slice.RoleBriefer
 	case Review, ReReview, GateReview:
 		return slice.RoleReviewer
 	default:

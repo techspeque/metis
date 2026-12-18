@@ -1,0 +1,15 @@
+# Brief {{.Slice.ID}}
+
+{{template "header" .}}
+
+Run `metis kickoff --role briefer`. Read the relevant plan section, governing ADRs, prerequisite reports, findings and current implementation. Work only on `{{.BriefPath}}`.
+{{if .Slice.BriefRequest}}Revision requested: {{.Slice.BriefRequest}}
+Preserve earlier reports and explain the correction.
+{{end}}{{if not .BriefExists}}Start with `metis brief {{.Slice.ID}} --write`.{{end}}
+Specify the goal, interfaces, owned_paths and read_only_paths, exclusions, failure cases, acceptance criteria, tests, verification and evidence for review. Cite decisions; do not make new architectural decisions.
+
+{{template "findings" .OpenFindings}}
+Commit with `metis commit --brief --slice {{.Slice.ID}}`, then stop. Do not implement or flip.
+
+{{template "stuck" .}}
+{{template "conventions" .}}

@@ -107,6 +107,12 @@ exactly which slice to work on, reads the risk-scaled instructions, and
 executes within declared scope. A different agent reviews. Blocking findings
 feed back into the rules. The system gets better over time.
 
+For separate planning and specification sessions, configure
+[role defaults](docs/configuration.md#optional-role-defaults). `metis plan phase-1`
+prepares a phase draft prompt for human review. After seeding, manual and
+automatic dispatch can send each slice to a briefer, then a coder, then
+an independent reviewer. Projects without a briefer keep the two-role flow.
+
 ## Install
 
 ### Install script (Linux / macOS)

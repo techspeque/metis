@@ -10,6 +10,7 @@ import (
 )
 
 func init() {
+	editCmd.Flags().String("briefer", "", "New agent slug for briefing")
 	editCmd.Flags().String("title", "", "New title")
 	editCmd.Flags().String("risk", "", "New risk level: low|medium|high")
 	editCmd.Flags().String("priority", "", "New priority: p0|p1|p2|p3")
@@ -63,6 +64,10 @@ Done slices cannot be edited — 'metis reopen' them first.`,
 
 		setString("title", &s.Title)
 		setString("stage", &s.Stage)
+		setString("briefer", &s.Briefer)
+		if s.Briefer != "" && !ctx.agentSlugs()[s.Briefer] {
+			return fmt.Errorf("unknown briefer %q", s.Briefer)
+		}
 		setString("coder", &s.Coder)
 		setString("reviewer", &s.Reviewer)
 		setString("plan", &s.Plan)

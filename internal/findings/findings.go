@@ -459,15 +459,16 @@ func (s *Store) FilterStatus(severity, category, sliceID, status string) []Findi
 // and category counts are over Counted. Waived is reported on its own so
 // a pass is never read as a fix.
 type Stats struct {
-	Total       int                   `json:"total"`
-	Counted     int                   `json:"counted"`
-	Excluded    int                   `json:"excluded"`
-	Waived      int                   `json:"waived"`
-	Recurrences int                   `json:"recurrences"`
-	BySeverity  map[string]int        `json:"by_severity,omitempty"`
-	ByCategory  map[string]int        `json:"by_category,omitempty"`
-	ByStatus    map[string]int        `json:"by_status,omitempty"`
-	ByAgent     map[string]AgentStats `json:"by_agent,omitempty"`
+	BriefDefects map[string]int        `json:"brief_defects_by_briefer,omitempty"`
+	Total        int                   `json:"total"`
+	Counted      int                   `json:"counted"`
+	Excluded     int                   `json:"excluded"`
+	Waived       int                   `json:"waived"`
+	Recurrences  int                   `json:"recurrences"`
+	BySeverity   map[string]int        `json:"by_severity,omitempty"`
+	ByCategory   map[string]int        `json:"by_category,omitempty"`
+	ByStatus     map[string]int        `json:"by_status,omitempty"`
+	ByAgent      map[string]AgentStats `json:"by_agent,omitempty"`
 }
 
 // AgentStats holds per-agent finding statistics.

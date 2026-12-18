@@ -34,6 +34,9 @@ func (l *Ledger) Validate(agentSlugs map[string]bool, allowSelfReview bool) []er
 
 		// Check agent slugs against config if provided
 		if agentSlugs != nil {
+			if s.Briefer != "" && !agentSlugs[s.Briefer] {
+				errs = append(errs, fmt.Errorf("%s: briefer %q not in agents map", s.ID, s.Briefer))
+			}
 			if s.Coder != "" && !agentSlugs[s.Coder] {
 				errs = append(errs, fmt.Errorf("%s: coder %q not in agents map", s.ID, s.Coder))
 			}
